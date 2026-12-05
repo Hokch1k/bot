@@ -1,5 +1,6 @@
 import os
 import logging
+import asyncio
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 import httpx
@@ -76,7 +77,7 @@ async def clear_history(update: Update, context: ContextTypes.DEFAULT_TYPE):
         del user_histories[user_id]
     await update.message.reply_text("История диалога очищена.")
 
-def main():
+async def run_bot():
     app = Application.builder().token(TELEGRAM_TOKEN).build()
     
     app.add_handler(CommandHandler("start", start))
@@ -84,7 +85,16 @@ def main():
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
     logger.info("Бот запущен...")
-    app.run_polling(allowed_updates=Update.ALL_TYPES)
+    await app.initialize()
+    await app.start()
+    await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+    
+    # Keep running
+    while True:
+        await asyncio.sleep(1)
+
+def main():
+    asyncio.run(run_bot())
 
 if __name__ == "__main__":
     main()
