@@ -10,8 +10,5 @@
       "src": "/(.*)",
       "dest": "app.py"
     }
-  ],
-  "env": {
-    "TELEGRAM_TOKEN": "@telegram_token"
-  }
+  ]
 }
