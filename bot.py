@@ -13,14 +13,21 @@ API_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.DEBUG
+    level=logging.INFO
 )
 logger = logging.getLogger(__name__)
 
 user_histories: dict[int, list[dict]] = {}
 
+def escape_markdown_v2(text: str) -> str:
+    """Экранирует спецсимволы MarkdownV2."""
+    reserved = r'\_*[]()~`>#+-=|{}.!'
+    for char in reserved:
+        text = text.replace(char, '\\' + char)
+    return text
+
 def format_code_blocks(text: str) -> str:
-    """Заменяет ```code``` на Telegram code blocks с моноширинным форматированием."""
+    """Заменяет ```code``` на Telegram code blocks."""
     def replace_code(match):
         lang = match.group(1) or ''
         code = match.group(2)
