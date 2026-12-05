@@ -7,12 +7,12 @@ import httpx
 
 # Настройки
 TELEGRAM_TOKEN = "9020240771:AAG_6-MegbSagP_bopQgsLAAGcz0nJ8qYaQ"
-MODEL = "NVIDIA: Nemotron 3.5 Super VL (free)"
+MODEL = "kilo-auto/free"
 API_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.DEBUG
+    level=logging.INFO
 )
 logger = logging.getLogger(__name__)
 
@@ -38,8 +38,6 @@ async def call_ai(user_id: int, message: str) -> str:
     
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(API_URL, json=payload, headers=headers)
-        logger.debug(f"API status: {resp.status_code}")
-        logger.debug(f"API response: {resp.text}")
         resp.raise_for_status()
         data = resp.json()
     
@@ -53,7 +51,7 @@ async def call_ai(user_id: int, message: str) -> str:
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "Привет! Я ИИ-бот на базе Nemotron 3.5 Super VL.\n"
+        "Привет! Я ИИ-бот на базе kilo-auto/free.\n"
         "Задай мне любой вопрос!"
     )
 
