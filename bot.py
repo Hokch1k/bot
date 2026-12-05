@@ -6,9 +6,8 @@ import httpx
 
 # Настройки
 TELEGRAM_TOKEN = "9020240771:AAG_6-MegbSagP_bopQgsLAAGcz0nJ8qYaQ"
-MODEL = "Nemotron 3.5 Super VL"
-API_URL = "https://openrouter.ai/api/v1/chat/completions"
-API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+MODEL = "NVIDIA: Nemotron 3.5 Super VL (free)"
+API_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -16,7 +15,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Хранилище контекста диалога по user_id
 user_histories: dict[int, list[dict]] = {}
 
 async def call_ai(user_id: int, message: str) -> str:
@@ -28,15 +26,12 @@ async def call_ai(user_id: int, message: str) -> str:
     user_histories[user_id].append({"role": "user", "content": message})
     
     headers = {
-        "Authorization": f"Bearer {API_KEY}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/telegram-bot",
-        "X-Title": "Telegram Bot"
+        "Content-Type": "application/json"
     }
     
     payload = {
         "model": MODEL,
-        "messages": user_histories[user_id][-10:],  # последние 10 сообщений
+        "messages": user_histories[user_id][-10:],
         "max_tokens": 1024
     }
     
@@ -48,7 +43,6 @@ async def call_ai(user_id: int, message: str) -> str:
     assistant_message = data["choices"][0]["message"]["content"]
     user_histories[user_id].append({"role": "assistant", "content": assistant_message})
     
-    # Ограничиваем историю
     if len(user_histories[user_id]) > 20:
         user_histories[user_id] = user_histories[user_id][-20:]
     
@@ -83,10 +77,6 @@ async def clear_history(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("История диалога очищена.")
 
 def main():
-    if not API_KEY:
-        logger.error("OPENROUTER_API_KEY не установлен!")
-        return
-    
     app = Application.builder().token(TELEGRAM_TOKEN).build()
     
     app.add_handler(CommandHandler("start", start))
