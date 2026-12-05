@@ -1,6 +1,7 @@
 import os
 import logging
 import asyncio
+import re
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 import httpx
@@ -12,16 +13,28 @@ API_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO
+    level=logging.DEBUG
 )
 logger = logging.getLogger(__name__)
 
 user_histories: dict[int, list[dict]] = {}
 
+def format_code_blocks(text: str) -> str:
+    """Заменяет ```code``` на Telegram code blocks с моноширинным форматированием."""
+    def replace_code(match):
+        lang = match.group(1) or ''
+        code = match.group(2)
+        if lang:
+            return f"```{lang}\n{code}```"
+        return f"```\n{code}```"
+    
+    text = re.sub(r'```(\w*)\n(.*?)```', replace_code, text, flags=re.DOTALL)
+    return text
+
 async def call_ai(user_id: int, message: str) -> str:
     if user_id not in user_histories:
         user_histories[user_id] = [
-            {"role": "system", "content": "Ты полезный ИИ-ассистент. Отвечай кратко и по делу."}
+            {"role": "system", "content": "Ты полезный ИИ-ассистент. Отвечай кратко и по делу. Код оборачивай в ```language ... ```"}
         ]
     
     user_histories[user_id].append({"role": "user", "content": message})
@@ -37,11 +50,16 @@ async def call_ai(user_id: int, message: str) -> str:
     }
     
     async with httpx.AsyncClient(timeout=60.0) as client:
+        logger.debug(f"Sending request: {payload}")
         resp = await client.post(API_URL, json=payload, headers=headers)
+        logger.debug(f"API status: {resp.status_code}")
+        logger.debug(f"API response: {resp.text}")
         resp.raise_for_status()
         data = resp.json()
     
     assistant_message = data["choices"][0]["message"]["content"]
+    logger.debug(f"Assistant message: {assistant_message}")
+    
     user_histories[user_id].append({"role": "assistant", "content": assistant_message})
     
     if len(user_histories[user_id]) > 20:
@@ -66,9 +84,10 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     try:
         response = await call_ai(user_id, message_text)
-        await update.message.reply_text(response)
+        formatted = format_code_blocks(response)
+        await update.message.reply_text(formatted, parse_mode="MarkdownV2")
     except Exception as e:
-        logger.error(f"Ошибка: {e}")
+        logger.error(f"Ошибка: {e}", exc_info=True)
         await update.message.reply_text("Произошла ошибка. Попробуйте позже.")
 
 async def clear_history(update: Update, context: ContextTypes.DEFAULT_TYPE):
