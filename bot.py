@@ -7,7 +7,7 @@ from telegram.ext import Application, CommandHandler, MessageHandler, filters, C
 import httpx
 
 # Настройки
-TELEGRAM_TOKEN = "9020240771:AAG_6-MegbSagP_bopQgsLAAGcz0nJ8qYaQ"
+TELEGRAM_TOKEN = "9255459049:AAH9wK0Q4Yd9C43eYcp5XaH5IPbxK0lTbUE"
 MODEL = "kilo-auto/free"
 API_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 
