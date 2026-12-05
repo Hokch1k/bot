@@ -12,7 +12,7 @@ API_URL = "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO
+    level=logging.DEBUG
 )
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,8 @@ async def call_ai(user_id: int, message: str) -> str:
     
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(API_URL, json=payload, headers=headers)
+        logger.debug(f"API status: {resp.status_code}")
+        logger.debug(f"API response: {resp.text}")
         resp.raise_for_status()
         data = resp.json()
     
@@ -89,7 +91,6 @@ async def run_bot():
     await app.start()
     await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
     
-    # Keep running
     while True:
         await asyncio.sleep(1)
 
